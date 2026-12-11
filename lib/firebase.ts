@@ -43,7 +43,9 @@ export const db = getFirestore(app);
 export const storage = getStorage(app);
 
 export async function signInWithGoogle() {
-  await signInWithPopup(auth, new GoogleAuthProvider());
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  await signInWithPopup(auth, provider);
 }
 
 export async function signOutUser() {

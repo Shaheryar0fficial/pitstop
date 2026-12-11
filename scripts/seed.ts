@@ -129,6 +129,31 @@ const providers: Provider[] = [
       { riderId: "rider2", riderName: "Sara Khan", rating: 4, text: "Nice wrap job, slightly pricey." },
     ],
   },
+  {
+    id: "detailer-khi",
+    name: "Clifton Bike Spa",
+    city: "Karachi",
+    whatsapp: "923002220007",
+    skills: ["detailing", "bodywork_paint"],
+    brands: ["Honda", "Yamaha", "Kawasaki"],
+    reviews: [
+      { riderId: "rider2", riderName: "Sara Khan", rating: 5, text: "Ceramic coat and tank touch-up on my Ninja 400 came out spotless." },
+      { riderId: "rider1", riderName: "Ali Raza", rating: 4, text: "Great attention to detail on fairings and rims." },
+      { riderId: "rider2", riderName: "Sara Khan", rating: 5, text: "Clean studio, fair pricing, delivered on time." },
+    ],
+  },
+  {
+    id: "tuner-khi",
+    name: "DHA Performance Garage",
+    city: "Karachi",
+    whatsapp: "923002220008",
+    skills: ["tuning", "engine", "general"],
+    brands: ["KTM", "Kawasaki", "Suzuki"],
+    reviews: [
+      { riderId: "rider2", riderName: "Sara Khan", rating: 5, text: "Dialed in the fuel map and valve clearance on my Duke 390. Runs smooth now." },
+      { riderId: "rider1", riderName: "Ali Raza", rating: 5, text: "Honest diagnostics and solid engine work." },
+    ],
+  },
 ];
 
 const storeOwners = [

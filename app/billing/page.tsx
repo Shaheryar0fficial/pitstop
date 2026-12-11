@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useUser } from "@/lib/firebase";
 import { getProviderBill, type ProviderBill } from "@/lib/billing-provider";
 import { StoreBill } from "@/components/store/StoreBill";
@@ -31,16 +32,23 @@ function ProviderBillView({ uid }: { uid: string }) {
       {error && <p className="break-all text-sm text-red-600">{error}</p>}
       {!bill && !error && <p className="text-foreground/60">Loading…</p>}
       {bill && (
-        <Card>
-          <div className="text-sm text-foreground/60">{bill.monthLabel}</div>
-          <div className="mt-2 text-lg">
-            {bill.approvedCount} approved {bill.approvedCount === 1 ? "request" : "requests"} × Rs. {bill.fee.toLocaleString()}
-          </div>
-          <div className="mt-1 text-3xl font-semibold">Rs. {bill.total.toLocaleString()} due</div>
-          <p className="mt-4 text-sm text-foreground/60">
-            Sending offers is free. You pay only for requests a rider approves. Pay by JazzCash, Easypaisa, or bank transfer.
+        <>
+          <Card>
+            <div className="text-sm text-foreground/60">{bill.monthLabel}</div>
+            <div className="mt-2 text-lg">
+              {bill.approvedCount} approved {bill.approvedCount === 1 ? "request" : "requests"} × Rs. {bill.fee.toLocaleString()}
+            </div>
+            <div className="mt-1 text-3xl font-semibold">Rs. {bill.total.toLocaleString()} due</div>
+            <p className="mt-4 text-sm text-foreground/60">
+              Sending offers is free. You pay only for requests a rider approves. Pay by JazzCash, Easypaisa, or bank transfer.
+            </p>
+          </Card>
+          <p className="text-sm">
+            <Link href="/jobs" className="text-orange-600 underline">
+              See my jobs
+            </Link>
           </p>
-        </Card>
+        </>
       )}
     </div>
   );

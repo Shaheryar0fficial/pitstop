@@ -30,7 +30,7 @@ export default function CommunityFeed() {
           <p className="text-sm text-foreground/70">Questions from riders, answered by riders and mechanics.</p>
         </div>
         {authUser ? (
-          <Link href="/post/new" className={btnPrimary}>
+          <Link href="/post/new?type=question" className={btnPrimary}>
             Ask a question
           </Link>
         ) : null}

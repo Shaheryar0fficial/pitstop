@@ -34,19 +34,17 @@ function PostNeed() {
   const { loading, authUser, profile } = useUser();
   if (loading) return null;
   if (!authUser || !profile) return <p className="py-10 text-foreground/70">Sign in to post a need.</p>;
-  if (profile.role !== "rider") {
-    return <p className="py-10 text-foreground/70">Only riders post needs. Providers and store owners see them in their inbox.</p>;
-  }
   return <PostForm profile={profile} />;
 }
 
 function PostForm({ profile }: { profile: UserProfile }) {
   const router = useRouter();
   const params = useSearchParams();
+  const isRider = profile.role === "rider";
 
   // The AI Assistant links here with ?type=service&skill=general&text=...
-  const [type, setType] = useState<PostType | null>((params.get("type") as PostType) || null);
-  const [skill, setSkill] = useState(params.get("skill") ?? "");
+  const [type, setType] = useState<PostType | null>(isRider ? ((params.get("type") as PostType) || null) : "question");
+  const [skill, setSkill] = useState(isRider ? (params.get("skill") ?? "") : "");
   const [partType, setPartType] = useState("");
   const [bikeKey, setBikeKey] = useState("");
   const [year, setYear] = useState("");
@@ -114,35 +112,43 @@ function PostForm({ profile }: { profile: UserProfile }) {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Post a need</h1>
-        <p className="mt-1 text-foreground/70">
-          Not sure what you need?{" "}
-          <Link href="/assistant" className="text-orange-600 underline">
-            Ask the AI Assistant
-          </Link>
-          .
-        </p>
+        <h1 className="text-2xl font-semibold">{isRider ? "Post a need" : "Ask a question"}</h1>
+        {isRider ? (
+          <p className="mt-1 text-foreground/70">
+            Not sure what you need?{" "}
+            <Link href="/assistant" className="text-orange-600 underline">
+              Ask the AI Assistant
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="mt-1 text-foreground/70">
+            Service and part requests are for riders. You can ask the community a question.
+          </p>
+        )}
       </div>
 
-      <Field label="What do you need?">
-        <div className="grid gap-2 sm:grid-cols-3">
-          {TYPES.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setType(t.key)}
-              className={`rounded-lg border p-3 text-left ${
-                type === t.key
-                  ? "border-orange-600 bg-orange-600/10"
-                  : "border-black/15 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-              }`}
-            >
-              <div className="font-medium">{t.label}</div>
-              <div className="mt-1 text-xs text-foreground/60">{t.blurb}</div>
-            </button>
-          ))}
-        </div>
-      </Field>
+      {isRider && (
+        <Field label="What do you need?">
+          <div className="grid gap-2 sm:grid-cols-3">
+            {TYPES.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setType(t.key)}
+                className={`rounded-lg border p-3 text-left ${
+                  type === t.key
+                    ? "border-orange-600 bg-orange-600/10"
+                    : "border-black/15 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                }`}
+              >
+                <div className="font-medium">{t.label}</div>
+                <div className="mt-1 text-xs text-foreground/60">{t.blurb}</div>
+              </button>
+            ))}
+          </div>
+        </Field>
+      )}
 
       {type === "service" && (
         <Field label="Which kind of mechanic?">

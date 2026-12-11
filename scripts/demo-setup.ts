@@ -25,7 +25,7 @@ const db = getFirestore();
 
 const SEED_IDS = new Set([
   "rider1", "rider2", "detailer-lhr", "tuner-lhr", "general-lhr", "general-khi",
-  "electric-khi", "detailer-isb", "store1", "store2", "store3",
+  "electric-khi", "detailer-isb", "detailer-khi", "tuner-khi", "store1", "store2", "store3",
 ]);
 
 const now = () => Timestamp.now();

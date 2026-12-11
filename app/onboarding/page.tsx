@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { User } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { doc, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from "firebase/firestore";
 import { db, useUser } from "@/lib/firebase";
 import { uploadImage } from "@/lib/upload";
 import { SKILLS } from "@/lib/skills";
@@ -36,6 +36,24 @@ function OnboardingForm({ authUser, profile }: { authUser: User; profile: UserPr
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [activeProductCount, setActiveProductCount] = useState<number | null>(null);
+
+  const closingStore = profile?.role === "store_owner" && role !== null && role !== "store_owner";
+
+  useEffect(() => {
+    if (!closingStore || activeProductCount !== null) return;
+    let cancelled = false;
+    getDocs(query(collection(db, "products"), where("storeId", "==", authUser.uid), where("status", "==", "active")))
+      .then((snap) => {
+        if (!cancelled) setActiveProductCount(snap.size);
+      })
+      .catch(() => {
+        if (!cancelled) setActiveProductCount(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [closingStore, activeProductCount, authUser.uid]);
 
   const toggle = (list: string[], set: (v: string[]) => void, value: string) =>
     set(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -88,6 +106,22 @@ function OnboardingForm({ authUser, profile }: { authUser: User; profile: UserPr
       }),
     };
     try {
+      if (closingStore) {
+        const [activeSnap, storeSnap] = await Promise.all([
+          getDocs(query(collection(db, "products"), where("storeId", "==", authUser.uid), where("status", "==", "active"))),
+          getDoc(doc(db, "stores", authUser.uid)),
+        ]);
+        if (!activeSnap.empty || storeSnap.exists()) {
+          const batch = writeBatch(db);
+          for (const productDoc of activeSnap.docs) {
+            batch.update(productDoc.ref, { status: "sold" });
+          }
+          if (storeSnap.exists()) {
+            batch.update(storeSnap.ref, { closed: true });
+          }
+          await batch.commit();
+        }
+      }
       await setDoc(doc(db, "users", authUser.uid), data);
       router.replace(role === "store_owner" ? "/stores/new" : role === "provider" ? "/inbox" : "/post/new");
     } catch (e) {
@@ -184,6 +218,11 @@ function OnboardingForm({ authUser, profile }: { authUser: User; profile: UserPr
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {problems.length > 0 && <p className="text-sm text-foreground/60">Still needed: {problems.join(", ")}.</p>}
+      {closingStore && (
+        <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
+          Changing your role closes your store: it is hidden and its {activeProductCount ?? "…"} active products are marked as sold.
+        </div>
+      )}
 
       <button
         onClick={save}

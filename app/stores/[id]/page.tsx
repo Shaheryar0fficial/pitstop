@@ -25,6 +25,7 @@ export default function StorePage() {
 
   const s = store.data;
   const isOwner = authUser?.uid === s.ownerId;
+  const isClosed = s.closed === true;
   const list = products.docs
     .filter((p) => isOwner || p.status === "active")
     .sort((a, b) => (b.createdAt?.toMillis() ?? Infinity) - (a.createdAt?.toMillis() ?? Infinity));
@@ -66,8 +67,19 @@ export default function StorePage() {
             {s.area}, {s.city} · {activeCount} active {activeCount === 1 ? "product" : "products"}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {isOwner ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {isClosed ? (
+            <>
+              <span className="rounded-md border border-black/10 px-3 py-1.5 text-sm text-foreground/70 dark:border-white/10">
+                This store is closed.
+              </span>
+              {isOwner ? (
+                <Link href="/stores/new" className={btnPrimary}>
+                  Reopen my store
+                </Link>
+              ) : null}
+            </>
+          ) : isOwner ? (
             <>
               <Link href="/products/new" className={btnPrimary}>
                 Add product
@@ -87,18 +99,22 @@ export default function StorePage() {
         </div>
       </header>
 
-      <ErrorNote message={products.error} />
+      {isClosed ? null : (
+        <>
+          <ErrorNote message={products.error} />
 
-      {products.loading ? (
-        <p className="text-sm text-foreground/60">Loading products…</p>
-      ) : list.length === 0 ? (
-        <Empty>{isOwner ? "No products yet. Add your first one." : "This store has no products listed right now."}</Empty>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((p) => (
-            <ProductCard key={p.id} product={p} onMarkSold={isOwner ? () => markSold(p.id) : undefined} />
-          ))}
-        </div>
+          {products.loading ? (
+            <p className="text-sm text-foreground/60">Loading products…</p>
+          ) : list.length === 0 ? (
+            <Empty>{isOwner ? "No products yet. Add your first one." : "This store has no products listed right now."}</Empty>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {list.map((p) => (
+                <ProductCard key={p.id} product={p} onMarkSold={isOwner ? () => markSold(p.id) : undefined} />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

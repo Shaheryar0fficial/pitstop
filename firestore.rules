@@ -7,6 +7,7 @@ service cloud.firestore {
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
+    function myRole() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role; }
 
     match /users/{uid} {
       allow read: if true;
@@ -21,7 +22,10 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn()
         && request.resource.data.authorId == request.auth.uid
-        && request.resource.data.status == 'open';
+        && request.resource.data.status == 'open'
+        // Only riders can create service or part requests; questions stay open to all signed-in users.
+        && (request.resource.data.type == 'question'
+            || (request.resource.data.type in ['service', 'part'] && myRole() == 'rider'));
       allow update: if signedIn() && (
         (resource.data.authorId == request.auth.uid && onlyChanged(['status', 'approvedOfferId']))
         || onlyChanged(['upvotes', 'replyCount'])
@@ -38,6 +42,8 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.providerId == request.auth.uid
         && request.resource.data.status == 'pending'
+        // Only service providers can create offers.
+        && myRole() == 'provider'
         && get(/databases/$(db)/documents/posts/$(request.resource.data.postId)).data.authorId
            == request.resource.data.postAuthorId;
       allow update: if signedIn()
@@ -49,7 +55,9 @@ service cloud.firestore {
 
     match /stores/{ownerId} {
       allow read: if true;
-      allow create, update: if signedIn() && request.auth.uid == ownerId;
+      // Only store owners can create a store.
+      allow create: if signedIn() && request.auth.uid == ownerId && myRole() == 'store_owner';
+      allow update: if signedIn() && request.auth.uid == ownerId;
     }
 
     match /products/{id} {

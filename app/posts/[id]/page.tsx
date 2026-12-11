@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { db, useUser } from "@/lib/firebase";
 import { skillLabel } from "@/lib/skills";
 import { partTypeLabel } from "@/lib/partTypes";
 import type { Post } from "@/lib/types";
 import { MatchingProducts } from "@/components/store/MatchingProducts";
 import { Replies } from "@/components/community/Replies";
-import { Badge, Card, timeAgo } from "@/components/shell/ui";
+import { Badge, Card, secondaryBtn, timeAgo } from "@/components/shell/ui";
 import RiderOffers from "@/components/provider/RiderOffers";
 import ProviderOffer from "@/components/provider/ProviderOffer";
 
@@ -17,6 +17,8 @@ export default function PostPage() {
   const { id } = useParams<{ id: string }>();
   const { loading, profile } = useUser();
   const [post, setPost] = useState<Post | null | undefined>(undefined);
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState("");
 
   // Live, so "Assigned" shows on every open screen the moment the rider approves.
   useEffect(() => {
@@ -32,6 +34,24 @@ export default function PostPage() {
 
   const isAuthor = profile?.uid === post.authorId;
   const isProvider = profile?.role === "provider";
+  const canClose =
+    isAuthor &&
+    (post.type === "service" || post.type === "part") &&
+    (post.status === "open" || post.status === "assigned");
+
+  async function closeRequest() {
+    if (!post || closing) return;
+    if (!window.confirm("Close this request? Mechanics and stores will stop seeing it.")) return;
+    setClosing(true);
+    setCloseError("");
+    try {
+      await updateDoc(doc(db, "posts", post.id), { status: "closed" });
+    } catch (e) {
+      setCloseError(`Couldn't close request: ${(e as Error).message}`);
+    } finally {
+      setClosing(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -55,7 +75,17 @@ export default function PostPage() {
             ))}
           </div>
         )}
+        {canClose && (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={closeRequest} disabled={closing} className={secondaryBtn}>
+              {closing ? "Closing…" : post.status === "open" ? "Close request" : "Mark as done"}
+            </button>
+            {closeError && <p className="text-sm text-red-600">{closeError}</p>}
+          </div>
+        )}
       </Card>
+
+      {post.status === "closed" && <p className="text-sm text-foreground/60">This request is closed.</p>}
 
       {post.type === "service" && isAuthor && <RiderOffers post={post} />}
       {post.type === "service" && !isAuthor && isProvider && profile && <ProviderOffer post={post} profile={profile} />}

@@ -27,6 +27,7 @@ export interface Store {
   logoURL: string;
   whatsapp: string;
   verified: boolean;
+  closed?: boolean;
   createdAt: Timestamp | null;
 }
 

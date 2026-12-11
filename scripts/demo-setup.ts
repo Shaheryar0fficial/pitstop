@@ -44,21 +44,44 @@ async function main() {
 
     if (p.role === "store_owner") {
       const storeRef = db.doc(`stores/${u.id}`);
-      if ((await storeRef.get()).exists) {
-        console.log(`Store owner "${name}": already has a store, skipped.`);
-        continue;
+      const storeSnap = await storeRef.get();
+      let storeInfo: { name: string; city: string; whatsapp: string };
+      let createdStore = false;
+
+      if (storeSnap.exists) {
+        const activeSnap = await db
+          .collection("products")
+          .where("storeId", "==", u.id)
+          .where("status", "==", "active")
+          .limit(1)
+          .get();
+        if (!activeSnap.empty) {
+          console.log(`Store owner "${name}": already has a store with active products, skipped.`);
+          continue;
+        }
+        const existing = storeSnap.data() as { name?: string; city?: string; whatsapp?: string };
+        await storeRef.update({ verified: true });
+        storeInfo = {
+          name: existing.name || "PitStop Demo Parts",
+          city: existing.city || p.city || "Lahore",
+          whatsapp: existing.whatsapp ?? p.whatsapp ?? "",
+        };
+      } else {
+        const store = {
+          ownerId: u.id,
+          name: "PitStop Demo Parts",
+          city: p.city || "Lahore",
+          area: "Hall Road",
+          logoURL: "",
+          whatsapp: p.whatsapp ?? "",
+          verified: true,
+          createdAt: now(),
+        };
+        await storeRef.set(store);
+        storeInfo = { name: store.name, city: store.city, whatsapp: store.whatsapp };
+        createdStore = true;
       }
-      const store = {
-        ownerId: u.id,
-        name: "PitStop Demo Parts",
-        city: p.city || "Lahore",
-        area: "Hall Road",
-        logoURL: "",
-        whatsapp: p.whatsapp ?? "",
-        verified: true,
-        createdAt: now(),
-      };
-      await storeRef.set(store);
+
       const products = [
         { name: "Ninja 400 Projector Headlight (Genuine)", partType: "headlight", bikeKeys: ["kawasaki-ninja400"], condition: "new_genuine", price: 36000 },
         { name: "Ninja 400 Brake Pads (Front + Rear)", partType: "brake_pads", bikeKeys: ["kawasaki-ninja400", "kawasaki-ninja250"], condition: "new_genuine", price: 7800 },
@@ -67,16 +90,20 @@ async function main() {
       for (const pr of products) {
         await db.collection("products").add({
           storeId: u.id,
-          storeName: store.name,
-          city: store.city,
-          whatsapp: store.whatsapp,
+          storeName: storeInfo.name,
+          city: storeInfo.city,
+          whatsapp: storeInfo.whatsapp,
           ...pr,
           photos: [],
           status: "active",
           createdAt: now(),
         });
       }
-      console.log(`Store owner "${name}": created "${store.name}" (${store.city}) with ${products.length} products.`);
+      console.log(
+        createdStore
+          ? `Store owner "${name}": created "${storeInfo.name}" (${storeInfo.city}) with ${products.length} products.`
+          : `Store owner "${name}": verified "${storeInfo.name}" (${storeInfo.city}) and added ${products.length} products.`,
+      );
     } else if (p.role === "provider") {
       if ((p.ratingCount ?? 0) > 0) {
         console.log(`Provider "${name}": already has reviews, skipped.`);

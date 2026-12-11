@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- logo preview from a Firebase Storage URL */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db, useUser } from "@/lib/firebase";
@@ -16,6 +16,12 @@ export default function NewStorePage() {
   const { loading, authUser, profile } = useUser();
   const uid = authUser?.uid ?? null;
   const existing = useLiveDoc<Store>(uid ? `store:${uid}` : null, () => doc(db, "stores", uid!));
+  const [visit, setVisit] = useState(0);
+
+  // Remount StoreForm whenever Next.js hides/re-shows this page via <Activity>.
+  useEffect(() => {
+    return () => setVisit((v) => v + 1);
+  }, []);
 
   if (loading || existing.loading) return null;
   if (!authUser) return <Gate title="Sign in to open your store">Use the Sign in with Google button at the top.</Gate>;
@@ -28,7 +34,7 @@ export default function NewStorePage() {
     );
   }
 
-  return <StoreForm key={existing.data ? "edit" : "new"} uid={authUser.uid} profile={profile} store={existing.data} />;
+  return <StoreForm key={`${visit}-${existing.data ? "edit" : "new"}`} uid={authUser.uid} profile={profile} store={existing.data} />;
 }
 
 function StoreForm({ uid, profile, store }: { uid: string; profile: UserProfile; store: Store | null }) {
@@ -84,6 +90,7 @@ function StoreForm({ uid, profile, store }: { uid: string; profile: UserProfile;
       router.push(`/stores/${uid}`);
     } catch (e) {
       setError(`Couldn't save your store: ${(e as Error).message}`);
+    } finally {
       setSaving(false);
     }
   }

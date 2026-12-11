@@ -26,7 +26,7 @@ export default function RiderOffers({ post }: { post: Post }) {
   }, [post.id]);
 
   const noOffers = offers !== null && offers.length === 0;
-  const lookupKey = noOffers && post.city && post.skill ? `${post.city}\0${post.skill}` : null;
+  const lookupKey = noOffers && post.status === "open" && post.city && post.skill ? `${post.city}\0${post.skill}` : null;
 
   useEffect(() => {
     if (!lookupKey || !post.city || !post.skill) return;
@@ -73,6 +73,7 @@ export default function RiderOffers({ post }: { post: Post }) {
   const fallbackMessage = `No offers yet. Matching ${skillText} providers in ${post.city} can see your request now.`;
 
   function emptyMessage(): string {
+    if (post.status === "closed") return "This request is closed.";
     if (!post.city || !post.skill) return fallbackMessage;
     if (!matchResult || matchResult.key !== lookupKey) return "Looking for mechanics…";
     if (matchResult.count === "error") return fallbackMessage;
@@ -120,11 +121,17 @@ export default function RiderOffers({ post }: { post: Post }) {
             {!isApproved && (
               <button
                 onClick={() => approve(o)}
-                // Disabled on every other offer once the request is assigned.
+                // Disabled on every other offer once the request is closed or assigned.
                 disabled={post.status !== "open" || approving !== null}
                 className={`mt-3 ${primaryBtn}`}
               >
-                {approving === o.id ? "Approving…" : post.status === "open" ? "Approve" : "Request assigned"}
+                {approving === o.id
+                  ? "Approving…"
+                  : post.status === "open"
+                    ? "Approve"
+                    : post.status === "closed"
+                      ? "Request closed"
+                      : "Request assigned"}
               </button>
             )}
           </Card>

@@ -1,7 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db, useUser } from "@/lib/firebase";
@@ -32,9 +31,17 @@ export default function PostNeedPage() {
 
 function PostNeed() {
   const { loading, authUser, profile } = useUser();
+  const params = useSearchParams();
+  const [visit, setVisit] = useState(0);
+
+  // cacheComponents keeps route state across navigations (<Activity>); bump the key on hide so returning starts fresh.
+  useEffect(() => {
+    return () => setVisit((v) => v + 1);
+  }, []);
+
   if (loading) return null;
   if (!authUser || !profile) return <p className="py-10 text-foreground/70">Sign in to post a need.</p>;
-  return <PostForm profile={profile} />;
+  return <PostForm key={`${visit}-${params.toString()}`} profile={profile} />;
 }
 
 function PostForm({ profile }: { profile: UserProfile }) {
@@ -105,6 +112,7 @@ function PostForm({ profile }: { profile: UserProfile }) {
       router.push(`/posts/${ref.id}`);
     } catch (e) {
       setError(`Couldn't post: ${(e as Error).message}`);
+    } finally {
       setSaving(false);
     }
   }
@@ -113,15 +121,7 @@ function PostForm({ profile }: { profile: UserProfile }) {
     <div className="mx-auto max-w-xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">{isRider ? "Post a need" : "Ask a question"}</h1>
-        {isRider ? (
-          <p className="mt-1 text-foreground/70">
-            Not sure what you need?{" "}
-            <Link href="/assistant" className="text-orange-600 underline">
-              Ask the AI Assistant
-            </Link>
-            .
-          </p>
-        ) : (
+        {!isRider && (
           <p className="mt-1 text-foreground/70">
             Service and part requests are for riders. You can ask the community a question.
           </p>

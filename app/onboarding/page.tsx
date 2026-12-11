@@ -13,13 +13,19 @@ const MAX_PORTFOLIO = 4;
 
 export default function OnboardingPage() {
   const { loading, authUser, profile } = useUser();
+  const [visit, setVisit] = useState(0);
+
+  // Remount OnboardingForm whenever Next.js hides/re-shows this page via <Activity>.
+  useEffect(() => {
+    return () => setVisit((v) => v + 1);
+  }, []);
 
   if (loading) return null;
   if (!authUser) {
     return <p className="py-10 text-foreground/70">Sign in with Google to set up your profile.</p>;
   }
   // Keyed so the form starts fresh from whatever profile exists when it mounts.
-  return <OnboardingForm key={authUser.uid} authUser={authUser} profile={profile} />;
+  return <OnboardingForm key={`${visit}-${authUser.uid}`} authUser={authUser} profile={profile} />;
 }
 
 function OnboardingForm({ authUser, profile }: { authUser: User; profile: UserProfile | null }) {
@@ -126,6 +132,7 @@ function OnboardingForm({ authUser, profile }: { authUser: User; profile: UserPr
       router.replace(role === "store_owner" ? "/stores/new" : role === "provider" ? "/inbox" : "/post/new");
     } catch (e) {
       setError(`Couldn't save: ${(e as Error).message}`);
+    } finally {
       setSaving(false);
     }
   }

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- photo previews from Firebase Storage URLs */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { addDoc, collection, doc, serverTimestamp } from "firebase/firestore";
 import { db, useUser } from "@/lib/firebase";
@@ -19,6 +19,12 @@ export default function NewProductPage() {
   const { loading, authUser, profile } = useUser();
   const uid = authUser?.uid ?? null;
   const store = useLiveDoc<Store>(uid ? `store:${uid}` : null, () => doc(db, "stores", uid!));
+  const [visit, setVisit] = useState(0);
+
+  // Remount ProductForm whenever Next.js hides/re-shows this page via <Activity>.
+  useEffect(() => {
+    return () => setVisit((v) => v + 1);
+  }, []);
 
   if (loading || store.loading) return null;
   if (!authUser) return <Gate title="Sign in to add products">Use the Sign in with Google button at the top.</Gate>;
@@ -34,7 +40,7 @@ export default function NewProductPage() {
     );
   }
 
-  return <ProductForm uid={authUser.uid} store={store.data} />;
+  return <ProductForm key={visit} uid={authUser.uid} store={store.data} />;
 }
 
 function ProductForm({ uid, store }: { uid: string; store: Store }) {
@@ -102,6 +108,7 @@ function ProductForm({ uid, store }: { uid: string; store: Store }) {
       router.push(`/stores/${uid}`);
     } catch (e) {
       setError(`Couldn't list the product: ${(e as Error).message}`);
+    } finally {
       setSaving(false);
     }
   }

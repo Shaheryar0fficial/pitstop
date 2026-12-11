@@ -75,7 +75,13 @@ export default function ProviderOffer({ post, profile }: { post: Post; profile: 
       <Card>
         <div className="flex items-center gap-2">
           <span className="font-medium">Your offer</span>
-          {post.status === "open" ? <Badge>Waiting for the rider</Badge> : <Badge>Assigned to another provider</Badge>}
+          {post.status === "open" ? (
+            <Badge>Waiting for the rider</Badge>
+          ) : post.status === "closed" ? (
+            <Badge>The rider closed this request.</Badge>
+          ) : (
+            <Badge>Assigned to another provider</Badge>
+          )}
         </div>
         <p className="mt-2 text-foreground/80">{mine.message}</p>
         <p className="mt-1 text-sm text-foreground/60">
@@ -85,6 +91,7 @@ export default function ProviderOffer({ post, profile }: { post: Post; profile: 
     );
   }
 
+  if (post.status === "closed") return <Card className="text-foreground/60">The rider closed this request.</Card>;
   if (post.status !== "open") return <Card className="text-foreground/60">This request has been assigned.</Card>;
   if (!canOffer) return <Card className="text-foreground/60">This request needs a skill that isn&apos;t on your profile.</Card>;
 

@@ -78,20 +78,12 @@ function AccountMenuContent({
                 <Link href="/jobs" onClick={onClose} className={menuItemCls}>
                   My jobs
                 </Link>
-                <Link href="/billing" onClick={onClose} className={menuItemCls}>
-                  Billing
-                </Link>
               </>
             ) : null}
             {profile.role === "store_owner" ? (
-              <>
-                <Link href={`/stores/${profile.uid}`} onClick={onClose} className={menuItemCls}>
-                  My store
-                </Link>
-                <Link href="/billing" onClick={onClose} className={menuItemCls}>
-                  Billing
-                </Link>
-              </>
+              <Link href={`/stores/${profile.uid}`} onClick={onClose} className={menuItemCls}>
+                My store
+              </Link>
             ) : null}
           </>
         ) : (

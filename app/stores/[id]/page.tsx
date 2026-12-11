@@ -13,15 +13,22 @@ import { Empty, ErrorNote, Gate, btnPrimary, btnSecondary, btnWhatsapp } from "@
 
 export default function StorePage() {
   const { id } = useParams<{ id: string }>();
-  const { authUser } = useUser();
+  const { loading: authLoading, authUser } = useUser();
   const store = useLiveDoc<Store>(id ? `store:${id}` : null, () => doc(db, "stores", id));
   // All of this store's products; sold ones are shown only to the owner.
   const products = useLiveQuery<Product>(id ? `store-products:${id}` : null, () =>
     query(collection(db, "products"), where("storeId", "==", id)),
   );
 
-  if (store.loading) return <p className="py-10 text-sm text-foreground/60">Loading store…</p>;
-  if (!store.data) return <Gate title="Store not found" href="/parts" cta="Browse parts" />;
+  if (store.loading || (!store.data && authLoading)) {
+    return <p className="py-10 text-sm text-foreground/60">Loading store…</p>;
+  }
+  if (!store.data) {
+    if (authUser?.uid === id) {
+      return <Gate title="You haven't opened your store yet." href="/stores/new" cta="Open my store" />;
+    }
+    return <Gate title="Store not found" href="/parts" cta="Browse parts" />;
+  }
 
   const s = store.data;
   const isOwner = authUser?.uid === s.ownerId;

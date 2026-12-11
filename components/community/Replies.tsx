@@ -23,7 +23,15 @@ import { timeAgo } from "@/components/store/format";
 import { useLiveDoc, useLiveQuery } from "@/components/store/live";
 import { Empty, ErrorNote, btnPrimary, inputCls } from "@/components/store/ui";
 
-export function Replies({ postId, allowProductSuggest }: { postId: string; allowProductSuggest: boolean }) {
+export function Replies({
+  postId,
+  allowProductSuggest,
+  closed = false,
+}: {
+  postId: string;
+  allowProductSuggest: boolean;
+  closed?: boolean;
+}) {
   const { authUser, profile } = useUser();
   const replies = useLiveQuery<Reply>(postId ? `replies:${postId}` : null, () =>
     query(collection(db, "posts", postId, "replies"), orderBy("upvotes", "desc")),
@@ -106,7 +114,9 @@ export function Replies({ postId, allowProductSuggest }: { postId: string; allow
         </ul>
       )}
 
-      {authUser && profile ? (
+      {closed ? (
+        <p className="text-sm text-foreground/60">This request is closed, so new replies are off.</p>
+      ) : authUser && profile ? (
         <ReplyBox
           postId={postId}
           uid={authUser.uid}

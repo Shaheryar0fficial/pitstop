@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from "firebase/firestore";
 import { db, useUser } from "@/lib/firebase";
 import { CITIES, normalizeWhatsapp, type UserProfile } from "@/lib/types";
 import type { Store } from "@/lib/store-types";
@@ -77,7 +77,8 @@ function StoreForm({ uid, profile, store }: { uid: string; profile: UserProfile;
     setSaving(true);
     setError("");
     try {
-      await setDoc(doc(db, "stores", uid), {
+      const storeRef = doc(db, "stores", uid);
+      const storeData = {
         ownerId: uid,
         name: name.trim(),
         city,
@@ -86,7 +87,26 @@ function StoreForm({ uid, profile, store }: { uid: string; profile: UserProfile;
         whatsapp: phone,
         verified: store?.verified ?? false,
         createdAt: store?.createdAt ?? serverTimestamp(),
-      });
+      };
+      if (!store) {
+        await setDoc(storeRef, storeData);
+      } else {
+        const productsSnap = await getDocs(query(collection(db, "products"), where("storeId", "==", uid)));
+        const productUpdate = { storeName: storeData.name, city: storeData.city, whatsapp: storeData.whatsapp };
+        let batch = writeBatch(db);
+        batch.set(storeRef, storeData);
+        let ops = 1;
+        for (const p of productsSnap.docs) {
+          if (ops === 450) {
+            await batch.commit();
+            batch = writeBatch(db);
+            ops = 0;
+          }
+          batch.update(p.ref, productUpdate);
+          ops++;
+        }
+        await batch.commit();
+      }
       router.push(`/stores/${uid}`);
     } catch (e) {
       setError(`Couldn't save your store: ${(e as Error).message}`);

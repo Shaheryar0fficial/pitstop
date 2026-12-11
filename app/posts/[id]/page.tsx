@@ -92,8 +92,8 @@ export default function PostPage() {
 
       {post.type === "part" && (
         <>
-          <MatchingProducts bikeKey={post.bikeKey} partType={post.partType ?? ""} />
-          <Replies postId={post.id} allowProductSuggest />
+          <MatchingProducts bikeKey={post.bikeKey} partType={post.partType ?? ""} closed={post.status === "closed"} />
+          <Replies postId={post.id} allowProductSuggest closed={post.status === "closed"} />
         </>
       )}
       {post.type === "question" && <Replies postId={post.id} allowProductSuggest={false} />}

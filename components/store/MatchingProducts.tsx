@@ -12,7 +12,15 @@ import ProductCard from "./ProductCard";
 import { useLiveQuery } from "./live";
 import { Empty, ErrorNote } from "./ui";
 
-export function MatchingProducts({ bikeKey, partType }: { bikeKey: string; partType: string }) {
+export function MatchingProducts({
+  bikeKey,
+  partType,
+  closed = false,
+}: {
+  bikeKey: string;
+  partType: string;
+  closed?: boolean;
+}) {
   const { docs, loading, error } = useLiveQuery<Product>(
     bikeKey && partType ? `match:${bikeKey}:${partType}` : null,
     () =>
@@ -40,7 +48,11 @@ export function MatchingProducts({ bikeKey, partType }: { bikeKey: string; partT
       {loading ? (
         <p className="text-sm text-foreground/60">Looking for matching parts…</p>
       ) : products.length === 0 && !error ? (
-        <Empty>No matching products yet. Every store on PitStop can see this request and suggest a part.</Empty>
+        <Empty>
+          {closed
+            ? "This request is closed."
+            : "No matching products yet. Every store on PitStop can see this request and suggest a part."}
+        </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((p) => (

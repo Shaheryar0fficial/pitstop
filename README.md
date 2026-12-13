@@ -44,15 +44,6 @@ Also included: store pages and product listings, browsing parts by bike and part
 - **Firebase**: Google sign-in, Cloud Firestore with live updates, security rules in [`firestore.rules`](firestore.rules)
 - TypeScript and Tailwind CSS
 
-## Run it locally
-
-```bash
-npm install
-npm run dev
-```
-
-Then open http://localhost:3000. The app uses the shared Firebase project's public web config by default. To load demo data, put a Firebase service account in `.env.local` (see [`.env.local.example`](.env.local.example)) and run `npm run seed`.
-
 ## Coming next
 
 - **AI Bike Assistant**: describe a problem, get likely causes and a fair price range (the page says "coming soon")

@@ -8,6 +8,10 @@ A community platform for heavy bike owners in Pakistan: find the right mechanic,
 
 **Live:** https://pitstop-cyan-ten.vercel.app
 
+## Demo (1 min)
+
+https://github.com/user-attachments/assets/056079ed-e8fe-4fc9-8c3e-e7d97c2da7f3
+
 ---
 
 ## The problem

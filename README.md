@@ -62,7 +62,7 @@ Then open http://localhost:3000. The app uses the shared Firebase project's publ
 
 ## Team
 
-Shaheryar Siddiqui, Muhammad Uzair Junaid, Farjaz Kashif and Mahmood Ali Hunain.
+Shaheryar Siddiqui, Uzair Junaid, Farjaz Kashif, Hunain and Sajid Ali.
 
 ## Licence
 
